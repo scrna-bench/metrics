@@ -1,8 +1,8 @@
 """obkit phase events (obkit-events.jsonl) -> one row per phase.
 
 obkit writes a start and an end record per phase and leaves pairing to the
-reader: pair them by (pid, event), innermost first, and take the end record's
-attrs (e.g. num_runs and resolution of a clustering search)."""
+reader: pair them by (pid, event), innermost first. Events carry timing only;
+a phase that raised has `error: true` on its end record."""
 
 import json
 from datetime import datetime
@@ -34,12 +34,12 @@ def phases(path):
                 "end": rec["ts"],
                 "seconds": (_ts(rec["ts"]) - _ts(start["ts"])).total_seconds(),
                 "host": rec.get("host"),
+                "error": bool((rec.get("attrs") or {}).get("error", False)),
             }
-            row.update(rec.get("attrs") or {})
             rows.append(row)
     # phases that never ended (the run failed inside them)
     for (pid, event), starts in open_.items():
         for start in starts:
             rows.append({"phase": event, "start": start["ts"], "end": None,
-                         "seconds": None, "host": start.get("host")})
+                         "seconds": None, "host": start.get("host"), "error": True})
     return rows
